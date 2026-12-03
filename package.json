@@ -23,6 +23,7 @@
   "build": {
     "appId": "com.editvista.hr",
     "productName": "EditVista HR",
+    "electronDist": "node_modules/electron/dist",
     "copyright": "EditVista",
     "directories": { "output": "release", "buildResources": "build" },
     "files": ["src/**", "build/icon.png", "package.json"],

@@ -3,9 +3,10 @@
 // sign-in, permissions and data all stay with the website and its backend.
 'use strict';
 const path = require('node:path');
-const { app, BrowserWindow, Menu, shell, session, screen, dialog } = require('electron');
+const { app, BrowserWindow, Menu, shell, session, screen, dialog, Notification } = require('electron');
 const nav = require('./navigation');
 const windowState = require('./window-state');
+const downloads = require('./downloads');
 
 const SITE = nav.siteUrl(process.argv, process.env);
 const START = `${SITE}/Login_secure.html`;
@@ -40,6 +41,17 @@ function start() {
     callback(nav.permissionAllowed(permission, details.requestingUrl || contents.getURL(), SITE)));
   session.defaultSession.setPermissionCheckHandler((contents, permission, origin) =>
     nav.permissionAllowed(permission, origin, SITE));
+  // Downloads go to the Downloads folder like in a browser, with a notification that opens the folder.
+  session.defaultSession.on('will-download', (event, item) => {
+    const target = downloads.uniquePath(process.env.EDITVISTA_DOWNLOADS || app.getPath('downloads'), item.getFilename());
+    item.setSavePath(target);
+    item.once('done', (e, state) => {
+      if (state !== 'completed' || !Notification.isSupported()) return;
+      const note = new Notification({ title: 'Download saved', body: `${path.basename(target)} is in your Downloads folder. Click to show it.`, icon: ICON });
+      note.on('click', () => shell.showItemInFolder(target));
+      note.show();
+    });
+  });
   Menu.setApplicationMenu(buildMenu());
   createMainWindow();
 }

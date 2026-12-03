@@ -19,4 +19,6 @@
   // The app only follows the retry to the EditVista website (main.js refuses anything else).
   document.getElementById('retry').onclick=()=>{if(/^https?:\/\//.test(target))location.href=target;};
   window.addEventListener('online',()=>document.getElementById('retry').click());
+  // Short network blips: try again by itself every 15 seconds.
+  let left=15;const tick=()=>{left--;const r=document.getElementById('retry');r.textContent=left>0?`Try again (${left}s)`:'Trying…';if(left<=0)r.click();else setTimeout(tick,1000);};setTimeout(tick,1000);
 </script></body></html>

@@ -55,6 +55,16 @@ test('window size and position are remembered, sanity-checked, and dropped when 
   assert.equal('x' in ws.onScreen({width:1200,height:700,x:5000,y:80},screens),false,'off-screen position is dropped');
 });
 
+test('downloads get a safe file name and never overwrite an existing file',()=>{
+  const dl=require('../src/downloads.js');
+  assert.equal(dl.safeName('salary-2026-11-Ali.pdf'),'salary-2026-11-Ali.pdf');
+  assert.equal(dl.safeName('..\\..\\Windows\\evil.exe'),'.._.._Windows_evil.exe','no folder escape');
+  assert.equal(dl.safeName('CON.csv'),'_CON.csv');assert.equal(dl.safeName('report. '),'report');assert.equal(dl.safeName(''),'download');
+  const taken=new Set([join('D','slip.pdf'),join('D','slip (1).pdf')]);
+  assert.equal(dl.uniquePath('D','slip.pdf',p=>taken.has(p)),join('D','slip (2).pdf'));
+  assert.equal(dl.uniquePath('D','new.csv',p=>taken.has(p)),join('D','new.csv'));
+});
+
 test('the main process keeps the website isolated from the computer',()=>{
   const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
   assert.match(main,/contextIsolation: true/);assert.match(main,/sandbox: true/);assert.match(main,/nodeIntegration: false/);

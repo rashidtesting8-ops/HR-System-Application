@@ -32,13 +32,15 @@ The website lives in a separate repository, [EditVista-HR-Management-System](htt
   - Anything else (files, other programs) is blocked.
 - **Permissions:** only copying to the clipboard, full screen and notifications are allowed. Camera, microphone, location and device access are refused.
 - **What the app stores:** only its window size and position. Sign-in and data are handled by the website as in a browser.
+- **Downloads** (salary slips, CSV exports) are saved to your Downloads folder without overwriting existing files, with a notification that opens the folder.
+- **Offline:** if the website can't be reached, the app shows an offline screen and tries again every 15 seconds.
 
 ## Run it on your computer
 
 Needs [Node.js](https://nodejs.org) 22 or newer.
 
 ```powershell
-npm install        # once: downloads Electron (about 120 MB) and the installer builder
+npm install        # once: downloads Electron (about 160 MB) and the installer builder
 npm start          # opens the app on the live website
 npm run dev        # opens the app on your local copy of the website (http://127.0.0.1:4500), with developer tools
 npm test           # address and window rules; needs no download
@@ -52,6 +54,10 @@ npm test           # address and window rules; needs no download
 4. **Edit app files** (`src/`), then close the app and run `npm run dev` again:
    - `src/main.js` — window, menu, offline screen;
    - `src/navigation.js` — which addresses open where.
+
+## Open it without installing
+
+After `npm run dist`, double-click `release\win-unpacked\EditVista HR.exe`.
 
 ## Build the installer
 
