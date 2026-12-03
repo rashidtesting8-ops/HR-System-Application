@@ -1,0 +1,65 @@
+# EditVista HR — desktop application
+
+The EditVista HR system as a Windows desktop app. It opens the EditVista website (`https://hrsystem.editvista.com`) in its own window, with a Start-menu entry, a desktop shortcut and a taskbar icon.
+
+The website lives in a separate repository, [EditVista-HR-Management-System](https://github.com/rashidtesting8-ops/EditVista-HR-Management-System). This repository holds only the desktop app.
+
+## Tech stack
+
+| Part | What it uses |
+|---|---|
+| App shell | [Electron](https://www.electronjs.org/) (Chromium + Node.js), plain JavaScript, no framework |
+| Installer | [electron-builder](https://www.electron.build/), Windows NSIS installer (`EditVista-HR-Setup-<version>.exe`) |
+| Website shown inside | HTML, CSS and JavaScript pages hosted on Netlify (the other repository) |
+| Data and rules | Supabase: PostgreSQL database functions and Edge Functions (Deno/TypeScript), used by the website |
+| Tests | Node's built-in test runner (`npm test`) |
+| Builds | GitHub Actions (`.github/workflows/build.yml`) |
+
+## Does it need hosting?
+
+**No hosting of its own.**
+- **Screens and data:** the app shows the website, which stays on Netlify, and the data stays on Supabase. Both are already hosted.
+- **Releases:** a new version of the website appears in the app without reinstalling.
+- **The installer:** a `.exe` file published on this repository's **Releases** page, free on GitHub. Staff download it from there.
+- **SmartScreen warning:** the installer isn't code-signed yet, so Windows SmartScreen shows "Windows protected your PC" (More info → Run anyway). Buying a code-signing certificate removes that warning.
+
+## Security
+
+- The website runs isolated: no Node.js access, sandboxed, no bridge into the computer.
+- **Where links open:**
+  - Only EditVista pages open inside the app.
+  - Other links open in the normal browser.
+  - Anything else (files, other programs) is blocked.
+- **Permissions:** only copying to the clipboard, full screen and notifications are allowed. Camera, microphone, location and device access are refused.
+- **What the app stores:** only its window size and position. Sign-in and data are handled by the website as in a browser.
+
+## Run it on your computer
+
+Needs [Node.js](https://nodejs.org) 22 or newer.
+
+```powershell
+npm install        # once: downloads Electron (about 120 MB) and the installer builder
+npm start          # opens the app on the live website
+npm run dev        # opens the app on your local copy of the website (http://127.0.0.1:4500), with developer tools
+npm test           # address and window rules; needs no download
+```
+
+### Edit the website and the app together
+
+1. **Start the website's local copy:** in the website repository, double-click `Start EditVista (local).cmd`. It uses made-up people and real database rules, and reloads when you save.
+2. **Open the app on it:** here, run `npm run dev`. The app shows your local copy.
+3. **Edit website files** (pages, scripts, styles) in the website repository and save. The app window reloads by itself.
+4. **Edit app files** (`src/`), then close the app and run `npm run dev` again:
+   - `src/main.js` — window, menu, offline screen;
+   - `src/navigation.js` — which addresses open where.
+
+## Build the installer
+
+```powershell
+npm run dist       # creates release\EditVista-HR-Setup-<version>.exe on this computer
+```
+
+Or let GitHub build it:
+1. Raise `version` in `package.json` and commit.
+2. Tag the commit `v<version>` (for example `v1.0.1`) and push the tag.
+3. The **Build** workflow makes the installer on a Windows machine and publishes it as a GitHub Release.
