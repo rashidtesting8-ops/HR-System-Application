@@ -23,6 +23,15 @@ The website lives in a separate repository, [EditVista-HR-Management-System](htt
 - **The installer:** a `.exe` file published on this repository's **Releases** page, free on GitHub. Staff download it from there.
 - **SmartScreen warning:** the installer isn't code-signed yet, so Windows SmartScreen shows "Windows protected your PC" (More info → Run anyway). Buying a code-signing certificate removes that warning.
 
+## Starts with the laptop and clocks you in
+
+- **Starts with Windows:** the installed app adds itself to Windows start-up the first time it runs, and opens when the person signs in.
+- **Opens when the laptop is opened:** it brings its window up when the laptop wakes from sleep, or is unlocked after 30 minutes or more away.
+- **Stays running:** closing the window keeps it in the system tray (bottom right, next to the clock). To close it completely, right-click the tray icon → **Quit EditVista HR**.
+- **Automatic clock-in:** at those moments the app asks the website to clock the person in. The website does it only when the person is signed in and has not clocked in yet today. It never clocks in twice, and never after the person clocked out themselves that day. If the person is late, the usual late-reason box appears.
+- **Clock-out stays manual:** the time runs until the person clicks **Clock Out**. Closing the app or the laptop does not stop it.
+- **Uninstalling** removes the start-up entry. The developer copy (`npm start`, `npm run dev`) never adds itself to start-up.
+
 ## Security
 
 - The website runs isolated: no Node.js access, sandboxed, no bridge into the computer.
@@ -31,7 +40,8 @@ The website lives in a separate repository, [EditVista-HR-Management-System](htt
   - Other links open in the normal browser.
   - Anything else (files, other programs) is blocked.
 - **Permissions:** only copying to the clipboard, full screen and notifications are allowed. Camera, microphone, location and device access are refused.
-- **What the app stores:** only its window size and position. Sign-in and data are handled by the website as in a browser.
+- **What the app stores:** its window size and position, and the address of the last dashboard page (never a login, invitation or payroll set-up page, and never anything after `?`). Sign-in and data are handled by the website as in a browser.
+- **Stays signed in:** the website keeps the sign-in in the app's own storage, which survives restarts. The app opens the last dashboard page, so the person is signed in straight away (and the automatic clock-in can run). Signing out forgets the page, so the next start shows the login page.
 - **Downloads** (salary slips, CSV exports) are saved to your Downloads folder without overwriting existing files, with a notification that opens the folder.
 - **Offline:** if the website can't be reached, the app shows an offline screen and tries again every 15 seconds.
 
@@ -43,6 +53,7 @@ Needs [Node.js](https://nodejs.org) 22 or newer.
 npm install        # once: downloads Electron (about 160 MB) and the installer builder
 npm start          # opens the app on the live website
 npm run dev        # opens the app on your local copy of the website (http://127.0.0.1:4500), with developer tools
+npm run dev -- --autostart   # the same, as if Windows had just started it (automatic clock-in)
 npm test           # address and window rules; needs no download
 ```
 
@@ -52,8 +63,10 @@ npm test           # address and window rules; needs no download
 2. **Open the app on it:** here, run `npm run dev`. The app shows your local copy.
 3. **Edit website files** (pages, scripts, styles) in the website repository and save. The app window reloads by itself.
 4. **Edit app files** (`src/`), then close the app and run `npm run dev` again:
-   - `src/main.js` — window, menu, offline screen;
-   - `src/navigation.js` — which addresses open where.
+   - `src/main.js` — window, menu, offline screen, tray;
+   - `src/navigation.js` — which addresses open where;
+   - `src/autostart.js` — start with Windows and the clock-in request;
+   - `src/last-page.js` — which page opens at start (stays signed in).
 
 ## Open it without installing
 

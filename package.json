@@ -1,7 +1,7 @@
 {
   "name": "editvista-hr-desktop",
   "productName": "EditVista HR",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "EditVista HR desktop app: the EditVista HR website in its own window.",
   "private": true,
   "license": "UNLICENSED",
