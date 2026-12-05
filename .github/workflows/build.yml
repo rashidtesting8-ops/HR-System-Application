@@ -31,6 +31,8 @@ jobs:
         with:
           node-version: 22
       - run: npm install
+      # package.json builds from node_modules/electron/dist (the local copy); make sure the binary is there.
+      - run: node node_modules/electron/install.js
       - run: npm run release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
