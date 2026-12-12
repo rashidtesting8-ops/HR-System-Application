@@ -3,21 +3,30 @@
 // sign-in, permissions and data all stay with the website and its backend.
 'use strict';
 const path = require('node:path');
-const { app, BrowserWindow, Menu, Tray, nativeImage, shell, session, screen, dialog, Notification, powerMonitor } = require('electron');
+const { app, BrowserWindow, Menu, Tray, nativeImage, shell, session, screen, dialog, Notification, powerMonitor, ipcMain } = require('electron');
 const nav = require('./navigation');
 const windowState = require('./window-state');
 const downloads = require('./downloads');
 const autostart = require('./autostart');
 const lastPage = require('./last-page');
+const { registerDesktopInfo } = require('./desktop-info');
+const { createUpdates } = require('./updates');
+const { spawn } = require('node:child_process');
+const fs = require('node:fs');
 
 const SITE = nav.siteUrl(process.argv, process.env);
 const START = `${SITE}/Login_secure.html`;
 const DEV = process.argv.includes('--local') || process.argv.includes('--devtools');
+// Keep development/test sign-ins separate from the installed production profile.
+if (!app.isPackaged || process.argv.includes('--local')) {
+  app.setPath('userData', path.join(app.getPath('appData'), 'EditVista HR Local'));
+}
 const ICON = path.join(__dirname, '..', 'build', 'icon.png');
 const OFFLINE = path.join(__dirname, 'offline.html');
 // Network errors that mean "cannot reach the website" (Chromium net error codes).
 const OFFLINE_ERRORS = new Set([-2, -7, -21, -100, -101, -102, -104, -105, -106, -109, -118, -130, -137, -138]);
 
+let updates = null;
 let mainWindow = null, tray = null, quitting = false, trayHintShown = false;
 // A clock-in request waiting for an EditVista page to be loaded ({ reason, at }).
 let pendingClockIn = null, lockedAt = 0;
@@ -27,17 +36,19 @@ if (!app.requestSingleInstanceLock()) {
 } else {
   app.on('second-instance', () => showWindow());
   app.whenReady().then(start);
-  app.on('before-quit', () => { quitting = true; });
+  app.on('before-quit', () => { quitting = true; if(app.isReady())session.defaultSession.flushStorageData(); });
   app.on('window-all-closed', () => app.quit());
 }
 
 const secureWebPreferences = () => ({
+  preload: path.join(__dirname, 'preload.js'),
   contextIsolation: true, sandbox: true, nodeIntegration: false, webSecurity: true,
   spellcheck: true, devTools: DEV
 });
 
 function start() {
   app.setAppUserModelId('com.editvista.hr');
+  registerDesktopInfo({ipcMain,app,site:SITE,nav});
   // Company laptops: the installed app starts when the person signs in to Windows.
   if (autostart.shouldRegisterLoginItem({ isPackaged: app.isPackaged, argv: process.argv })) {
     app.setLoginItemSettings(autostart.loginItemSettings(process.execPath));
@@ -60,6 +71,12 @@ function start() {
   Menu.setApplicationMenu(buildMenu());
   createTray();
   createMainWindow();
+  updates = createUpdates({
+    updater: require('electron-updater').autoUpdater,
+    enabled: app.isPackaged && !DEV && Boolean(require('../package.json').editvistaUpdatePublisher),
+    dialog, parent: () => mainWindow,
+    prepareRestart: async () => { session.defaultSession.flushStorageData(); await session.defaultSession.cookies.flushStore(); quitting = true; }
+  });
   if (autostart.isAutostartLaunch(process.argv)) requestClockIn('startup');
   // Laptop opened: woke from sleep, or unlocked after being away for a while.
   powerMonitor.on('resume', () => { showWindow(); requestClockIn('wake'); });
@@ -190,12 +207,23 @@ function buildMenu() {
     { role: 'editMenu' },
     { label: 'View', submenu: view },
     { label: 'Help', submenu: [
+      { label: 'Check for updates', click: () => updates?.check(true) },
+      { label: 'Open Work Tracker', click: openTracker },
       { label: 'Open EditVista in your browser', click: () => shell.openExternal(START) },
       { label: 'About EditVista HR', click: () => dialog.showMessageBox(mainWindow, {
         type: 'info', title: 'About EditVista HR', icon: ICON,
         message: `EditVista HR ${app.getVersion()}`,
-        detail: `Shows ${SITE} in its own window.\nIt starts with Windows and stays in the system tray. When your laptop starts or wakes it asks the website to clock you in (never twice, and not after you clocked out yourself).\nYour data stays with the EditVista website; this app stores only its window size and position and the last dashboard page you had open.`
+        detail: `Shows ${SITE} in its own window.\nIt starts with Windows and stays in the system tray. When your laptop starts or wakes it asks the website to clock you in (never twice, and not after you clocked out yourself).\nYour data stays with the EditVista website; your sign-in is saved in this app’s browser profile.`
       }) }
     ] }
   ]);
+}
+
+// The combined installer includes the tracker. Pairing and monitoring consent are
+// still completed by the employee in Work Activity; launching never grants consent.
+function openTracker() {
+ const executable=path.join(process.env.LOCALAPPDATA||path.join(app.getPath('home'),'AppData','Local'),'EditVista','WorkTracker','app','EditVistaWorkTracker.exe');
+ if(!fs.existsSync(executable)){void dialog.showMessageBox(mainWindow,{type:'info',message:'Work Tracker is not installed.',detail:'Install the combined EditVista HR package to add Work Tracker.'});return;}
+ const child=spawn(executable,[],{detached:true,stdio:'ignore',windowsHide:false});
+ child.on('error',()=>void dialog.showMessageBox(mainWindow,{type:'error',message:'Work Tracker could not be opened.'}));child.unref();
 }

@@ -1,14 +1,11 @@
-name: Build
-
+name: Desktop readiness
 on:
   push:
     branches: [main]
     tags: ['v*']
   pull_request:
-
 permissions:
-  contents: write
-
+  contents: read
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -17,22 +14,50 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      # The tests need no Electron binary.
+          cache: npm
+      - run: npm ci --ignore-scripts
       - run: npm test
-
+      - run: npm audit --omit=dev --audit-level=high
   installer:
-    # Only for version tags: builds the Windows installer and publishes it as a GitHub Release.
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') && vars.SIGNED_RELEASES_ENABLED == 'true'
     needs: test
     runs-on: windows-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          path: desktop
+      - name: Require reviewed HR source revision and matching release tag
+        shell: pwsh
+        env:
+          HR_REF: ${{ vars.EDITVISTA_HR_REF }}
+        run: |
+          if ($env:HR_REF -notmatch '^[0-9a-f]{40}$') { throw 'Set EDITVISTA_HR_REF to the reviewed HR commit SHA.' }
+          $version = (Get-Content desktop/package.json | ConvertFrom-Json).version
+          if ($env:GITHUB_REF_NAME -ne "v$version") { throw 'Tag and package version must match.' }
+      - uses: actions/checkout@v4
+        with:
+          repository: rashidtesting8-ops/EditVista-HR-Management-System
+          ref: ${{ vars.EDITVISTA_HR_REF }}
+          path: hr-source
+          token: ${{ secrets.EDITVISTA_HR_READ_TOKEN || github.token }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install
-      # package.json builds from node_modules/electron/dist (the local copy); make sure the binary is there.
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - run: npm ci
+        working-directory: desktop
       - run: node node_modules/electron/install.js
-      - run: npm run release
+        working-directory: desktop
+      - run: npm run prepare:tracker -- ../hr-source
+        working-directory: desktop
+      - name: Build signed combined installer and publish update metadata
+        run: npm run release
+        working-directory: desktop
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CSC_LINK: ${{ secrets.WINDOWS_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.WINDOWS_CSC_KEY_PASSWORD }}
+          EDITVISTA_PUBLISHER_NAME: ${{ vars.WINDOWS_PUBLISHER_NAME }}

@@ -4,12 +4,14 @@ The EditVista HR system as a Windows desktop app. It opens the EditVista website
 
 The website lives in a separate repository, [EditVista-HR-Management-System](https://github.com/rashidtesting8-ops/EditVista-HR-Management-System). This repository holds only the desktop app.
 
+Read [Desktop readiness](DESKTOP-READINESS.md) before building or releasing this branch.
+
 ## Tech stack
 
 | Part | What it uses |
 |---|---|
 | App shell | [Electron](https://www.electronjs.org/) (Chromium + Node.js), plain JavaScript, no framework |
-| Installer | [electron-builder](https://www.electron.build/), Windows NSIS installer (`EditVista-HR-Setup-<version>.exe`) |
+| Installer | [electron-builder](https://www.electron.build/), Windows NSIS installer (`EditVista-HR-Setup.exe`) |
 | Website shown inside | HTML, CSS and JavaScript pages hosted on Netlify (the other repository) |
 | Data and rules | Supabase: PostgreSQL database functions and Edge Functions (Deno/TypeScript), used by the website |
 | Tests | Node's built-in test runner (`npm test`) |
@@ -34,7 +36,7 @@ The website lives in a separate repository, [EditVista-HR-Management-System](htt
 
 ## Security
 
-- The website runs isolated: no Node.js access, sandboxed, no bridge into the computer.
+- The website runs isolated: no Node.js access, sandboxed, a restricted read-only bridge for app version, platform and a random installation identifier.
 - **Where links open:**
   - Only EditVista pages open inside the app.
   - Other links open in the normal browser.

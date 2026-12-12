@@ -4,3 +4,7 @@ dist/
 *.log
 .env
 .env.*
+/build/tracker/
+/build/tracker-manifest.json
+/audit-local.json
+/audit-runtime.json

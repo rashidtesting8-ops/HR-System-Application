@@ -1,0 +1,7 @@
+EditVista HR 1.2.0 combines the HR desktop app and Work Tracker in one Windows installer.
+
+- Remembers the last dashboard and preserves the desktop sign-in profile.
+- Works with the website's installation registry; signing into the app stops future website installation prompts for that account.
+- Adds Help > Open Work Tracker. Employee pairing and monitoring consent remain required.
+
+This release uses a manual, unsigned installer. Windows may display an unknown-publisher warning. Automatic binary updates stay disabled until code signing is configured; the website interface continues updating through Netlify. Existing HR/tracker data is retained.

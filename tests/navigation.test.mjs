@@ -68,7 +68,10 @@ test('downloads get a safe file name and never overwrite an existing file',()=>{
 test('the main process keeps the website isolated from the computer',()=>{
   const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
   assert.match(main,/contextIsolation: true/);assert.match(main,/sandbox: true/);assert.match(main,/nodeIntegration: false/);
-  assert.doesNotMatch(main,/preload/,'no bridge from the website into the computer');
+  assert.doesNotMatch(main,/nodeIntegration: true|contextIsolation: false|sandbox: false/);
+  const preload=readFileSync(new URL('../src/preload.js',import.meta.url),'utf8');
+  assert.match(preload,/editvista:desktop-info/);
+  assert.doesNotMatch(preload,/sendSync|readFile|writeFile|shell|exec/);
   assert.match(main,/requestSingleInstanceLock/);assert.match(main,/setWindowOpenHandler/);assert.match(main,/will-navigate/);
   const pkg=JSON.parse(readFileSync(new URL('../package.json',import.meta.url),'utf8'));
   assert.equal(pkg.main,'src/main.js');assert.ok(pkg.build.files.includes('src/**'));

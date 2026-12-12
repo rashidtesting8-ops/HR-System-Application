@@ -8,7 +8,7 @@ const nav = require('./navigation');
 
 // Only the portal dashboards and Work Activity are reopened. Login, invitation and payroll set-up
 // pages are never remembered, and query strings (which can carry one-time tokens) are dropped.
-const RESUMABLE = /^\/(?:[A-Za-z_]+_db_only|work_activity)\.html$/;
+const RESUMABLE = /^\/(?:[A-Za-z_]+_db_only|work_activity)(?:\.html)?$/i;
 
 function resumableUrl(url, site) {
   if (!nav.isInternal(url, site)) return '';
@@ -33,7 +33,7 @@ function remember(file, url, site) {
   const page = resumableUrl(url, site);
   try {
     if (page) fs.writeFileSync(file, JSON.stringify({ url: page }));
-    else if (nav.isInternal(url, site) && /\/Login_secure\.html$/i.test(new URL(url).pathname)) fs.rmSync(file, { force: true });
+    else if (nav.isInternal(url, site) && /\/Login_secure(?:\.html)?\/?$/i.test(new URL(url).pathname)) fs.rmSync(file, { force: true });
   } catch { /* the next start opens the login page */ }
   return page;
 }
