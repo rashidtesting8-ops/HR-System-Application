@@ -27,7 +27,7 @@ Read [Desktop readiness](DESKTOP-READINESS.md) before building or releasing this
 
 ## Starts with the laptop and clocks you in
 
-- **Starts with Windows:** the installed app adds itself to Windows start-up the first time it runs, and opens when the person signs in.
+- **Start with Windows:** off by default. Choose Start with Windows in the dashboard or Tools to enable or disable it for your own Windows account.
 - **Opens when the laptop is opened:** it brings its window up when the laptop wakes from sleep, or is unlocked after 30 minutes or more away.
 - **Stays running:** closing the window keeps it in the system tray (bottom right, next to the clock). To close it completely, right-click the tray icon → **Quit EditVista HR**.
 - **Automatic clock-in:** at those moments the app asks the website to clock the person in. The website does it only when the person is signed in and has not clocked in yet today. It never clocks in twice, and never after the person clocked out themselves that day. If the person is late, the usual late-reason box appears.
@@ -36,7 +36,7 @@ Read [Desktop readiness](DESKTOP-READINESS.md) before building or releasing this
 
 ## Security
 
-- The website runs isolated: no Node.js access, sandboxed, a restricted read-only bridge for app version, platform and a random installation identifier.
+- The website runs isolated: no Node.js access, sandboxed, an origin-checked bridge for app information and the user's Windows startup preference.
 - **Where links open:**
   - Only EditVista pages open inside the app.
   - Other links open in the normal browser.
@@ -84,3 +84,11 @@ Or let GitHub build it:
 1. Raise `version` in `package.json` and commit.
 2. Tag the commit `v<version>` (for example `v1.0.1`) and push the tag.
 3. The **Build** workflow makes the installer on a Windows machine and publishes it as a GitHub Release.
+
+## Desktop 1.3 migration
+
+The combined Windows installer includes Work Tracker. Opening the packaged HR app launches the tracker and requests the normal website clock-in flow; pairing, monitoring consent, breaks and manual clock-out guards still apply. A paired tracker launches in the tray; an unpaired tracker stays visible for setup.
+
+Start with Windows is opt-in through the dashboard shortcut or Tools menu. Preferences apply per Windows account and can be disabled later. First launch of 1.3 removes legacy automatic startup defaults; subsequent launches respect Windows Startup apps restrictions. Website and older desktop versions show the current installer link when this setting is selected. The bridge accepts only a boolean and rejects external pages and child frames.
+
+Validation: 23 desktop tests cover origin checks, preference persistence, Windows blocking, launch arguments and packaged wiring; native installer build is verified separately. A physical installation/reboot pilot is still required. Unsigned builds require a manual upgrade and keep automatic binary updates disabled.

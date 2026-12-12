@@ -6,12 +6,13 @@ import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url);
 const autostart=require('../src/autostart.js');
 
-test('only the installed app registers itself to start with Windows, with the --autostart flag',()=>{
-  assert.equal(autostart.shouldRegisterLoginItem({isPackaged:true,argv:['app.exe']}),true);
+test('startup is opt-in and only an explicit enabled value registers the login item',()=>{
+  assert.equal(autostart.shouldRegisterLoginItem({isPackaged:true,argv:['app.exe']}),false);
   assert.equal(autostart.shouldRegisterLoginItem({isPackaged:false,argv:['electron','.']}),false,'npm start / npm run dev');
   assert.equal(autostart.shouldRegisterLoginItem({isPackaged:true,argv:['app.exe','--local']}),false);
   assert.equal(autostart.shouldRegisterLoginItem({isPackaged:true,argv:['app.exe','--no-autostart']}),false);
-  assert.deepEqual(autostart.loginItemSettings('C:\Apps\EditVista HR.exe'),{openAtLogin:true,path:'C:\Apps\EditVista HR.exe',args:['--autostart'],name:'EditVista HR'});
+  assert.deepEqual(autostart.loginItemSettings('C:\Apps\EditVista HR.exe',true),{openAtLogin:true,path:'C:\Apps\EditVista HR.exe',args:['--autostart'],name:'EditVista HR'});
+  assert.equal(autostart.loginItemSettings('app.exe').openAtLogin,false);
   assert.equal(autostart.isAutostartLaunch(['app.exe','--autostart']),true);
   assert.equal(autostart.isAutostartLaunch(['app.exe']),false);
 });
@@ -40,7 +41,7 @@ test('the page script stores exactly the request the website reads and tells the
 test('the main process wires start-up, wake, unlock and the tray',async()=>{
   const {readFileSync}=await import('node:fs');
   const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
-  for(const part of ["app.setLoginItemSettings(autostart.loginItemSettings(process.execPath))","requestClockIn('startup')","powerMonitor.on('resume'","powerMonitor.on('unlock-screen'","new Tray(","did-finish-load', deliverClockIn","nav.isInternal(contents.getURL(), SITE)"])
+  for(const part of ["startupSettings.initialize()","requestClockIn('startup')","powerMonitor.on('resume'","powerMonitor.on('unlock-screen'","new Tray(","did-finish-load', deliverClockIn","nav.isInternal(contents.getURL(), SITE)"])
     assert.ok(main.includes(part),part);
   const nsis=readFileSync(new URL('../build/installer.nsh',import.meta.url),'utf8');
   assert.ok(nsis.includes(String.raw`DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "EditVista HR"`));

@@ -34,7 +34,7 @@ import path from 'node:path';
 test('the packaged main process actually connects its update menu to the updater',async()=>{
  const userData=mkdtempSync(path.join(tmpdir(),'ev-main-start-'));let menu,checks=0;
  const app=new EventEmitter();Object.assign(app,{isPackaged:true,requestSingleInstanceLock:()=>true,whenReady:()=>Promise.resolve(),setAppUserModelId(){},setLoginItemSettings(){},isReady:()=>true,getVersion:()=> '1.2.0',getPath:()=>userData});
- const contents=()=>Object.assign(new EventEmitter(),{setWindowOpenHandler(){},isLoading:()=>false,getURL:()=> 'https://hrsystem.editvista.com'});
+ const contents=()=>Object.assign(new EventEmitter(),{setWindowOpenHandler(){},isLoading:()=>false,getURL:()=> 'https://hrsystem.editvista.com',executeJavaScript:async()=>true});
  class Window extends EventEmitter{constructor(){super();this.webContents=contents();}loadURL(){}isMinimized(){return false;}show(){}focus(){} }
  class Tray{setToolTip(){}setContextMenu(){}on(){} }
  const updater=new EventEmitter();updater.checkForUpdates=async()=>{checks++;updater.emit('update-not-available');};

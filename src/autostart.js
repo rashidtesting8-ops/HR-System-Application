@@ -20,11 +20,11 @@ function isAutostartLaunch(argv = []) {
 
 // Only the installed app registers itself; the developer copy (npm start / npm run dev) does not.
 function shouldRegisterLoginItem({ isPackaged = false, argv = [] } = {}) {
-  return Boolean(isPackaged) && !argv.includes('--local') && !argv.includes('--no-autostart');
+  return false; // Registration is performed only by an explicit startup preference change.
 }
 
-function loginItemSettings(execPath) {
-  return { openAtLogin: true, path: String(execPath), args: [LOGIN_FLAG], name: LOGIN_ITEM_NAME };
+function loginItemSettings(execPath, enabled = false) {
+  return { openAtLogin: Boolean(enabled), path: String(execPath), args: [LOGIN_FLAG], name: LOGIN_ITEM_NAME };
 }
 
 // Laptop opened: woke from sleep, or unlocked after being away long enough.
