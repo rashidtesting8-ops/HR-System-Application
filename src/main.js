@@ -13,6 +13,7 @@ const { registerDesktopInfo } = require('./desktop-info');
 const { registerStartup } = require('./startup-settings');
 const { createTrackerLauncher } = require('./tracker-launch');
 const { createUpdates } = require('./updates');
+const { createManualUpdates } = require('./manual-updates');
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 
@@ -77,6 +78,8 @@ function start() {
     dialog, parent: () => mainWindow,
     prepareRestart: async () => { session.defaultSession.flushStorageData(); await session.defaultSession.cookies.flushStore(); quitting = true; }
   });
+  if(app.isPackaged&&!DEV&&!require('../package.json').editvistaUpdatePublisher)updates=createManualUpdates({version:app.getVersion(),directory:path.join(app.getPath('userData'),'updates'),dialog,parent:()=>mainWindow,launchInstaller:file=>new Promise((resolve,reject)=>{const child=spawn(file,[],{detached:true,stdio:'ignore',windowsHide:false});child.once('error',reject);child.once('spawn',()=>{child.unref();resolve();});}),prepareRestart:async()=>{session.defaultSession.flushStorageData();await session.defaultSession.cookies.flushStore();quitting=true;},quit:()=>app.quit()});
+  ipcMain.handle('editvista:check-updates',event=>{if(!event.senderFrame||event.senderFrame!==event.sender.mainFrame||!nav.isInternal(event.senderFrame.url,SITE))throw Error('Updates are unavailable here.');return updates?.check(true);});
   if (app.isPackaged&&!DEV) { launchTracker({quiet:true}); requestClockIn('startup'); }
   // Laptop opened: woke from sleep, or unlocked after being away for a while.
   powerMonitor.on('resume', () => { showWindow(); if(app.isPackaged&&!DEV)launchTracker({quiet:true}); requestClockIn('wake'); });

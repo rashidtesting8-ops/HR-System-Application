@@ -92,3 +92,9 @@ The combined Windows installer includes Work Tracker. Opening the packaged HR ap
 Start with Windows is opt-in through the dashboard shortcut or Tools menu. Preferences apply per Windows account and can be disabled later. First launch of 1.3 removes legacy automatic startup defaults; subsequent launches respect Windows Startup apps restrictions. Website and older desktop versions show the current installer link when this setting is selected. The bridge accepts only a boolean and rejects external pages and child frames.
 
 Validation: 23 desktop tests cover origin checks, preference persistence, Windows blocking, launch arguments and packaged wiring; native installer build is verified separately. A physical installation/reboot pilot is still required. Unsigned builds require a manual upgrade and keep automatic binary updates disabled.
+
+## Version 1.4 updates
+
+HR and the bundled Work Tracker use version 1.4.0. App updates is available inside the dashboard and Help > Check for updates. Signed releases retain the signed updater. Current unsigned releases use an explicit manual update flow: official GitHub release metadata, exact repository/asset validation, bounded streaming download, SHA-256 verification, then user approval before restart/install. No renderer chooses an installer path or URL. Pairing and browser-profile sign-in are preserved.
+
+Startup/desktop IPC remains restricted to top-level HR pages. Work Activity and HR now share a theme; native dashboards hide app downloads. The update installer handles an older tracker running outside its installed folder, within the current Windows session only. Native installation/reboot testing remains pending.
